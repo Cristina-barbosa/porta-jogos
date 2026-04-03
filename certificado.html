@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Certificado</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body {
+    font-family: 'Georgia', serif;
+    text-align: center;
+    background: #e0f7fa;
+}
+
+/* BLOQUEIO */
+#bloqueado {
+    margin-top: 50px;
+}
+
+/* CERTIFICADO */
+#certificado {
+    display: none;
+    width: 900px;
+    height: 650px;
+    margin: auto;
+    padding: 40px;
+
+    /* FUNDO BONITO */
+    background: linear-gradient(to bottom, #fff8dc, #fff3e0);
+
+    /* BORDA DOURADA */
+    border: 15px solid gold;
+    border-radius: 20px;
+
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+}
+
+/* TITULO */
+h1 {
+    font-size: 40px;
+    color: #b8860b;
+}
+
+/* NOME */
+h2 {
+    font-size: 32px;
+    color: #1e90ff;
+}
+
+/* ASSINATURAS */
+.assinaturas {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 60px;
+    padding: 0 60px;
+}
+
+.linha {
+    border-top: 2px solid black;
+    width: 200px;
+    margin: auto;
+}
+
+/* BOTÃO */
+button {
+    padding: 10px 20px;
+    margin-top: 10px;
+}
+
+/* CARIMBO */
+.carimbo {
+    position: absolute;
+    right: 80px;
+    top: 150px;
+    transform: rotate(-20deg);
+    font-size: 30px;
+    color: red;
+    border: 4px solid red;
+    padding: 10px;
+}
+
+/* IMPRESSÃO */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    #certificado, #certificado * {
+        visibility: visible;
+    }
+
+    #certificado {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="bloqueado">
+    <h1>Digite seu nome</h1>
+    <input type="text" id="nomeAluno" placeholder="Seu nome">
+    <br><br>
+    <button onclick="gerarCertificado()">Gerar Certificado</button>
+</div>
+
+<div id="certificado">
+
+    <h1>🏆 Certificado Super Jogador</h1>
+
+    <p>Certificamos que</p>
+    <h2 id="nomeCertificado"></h2>
+
+    <p>Concluiu com dedicação e alegria aos jogos interativos do Portal Educativo.</p>
+    <p>Parabéns pela sua participação!</p>
+    <P>JESUS TE AMA E CUIDA DE VOCÊ!</P>
+
+    <p><strong>Data:</strong> <span id="dataCertificado"></span></p>
+
+    <p>Que Deus abençoe sua vida. Amém.</p>
+
+    <div class="assinaturas">
+        <div>
+            <div class="linha"></div>
+            <p>Professora/Portal Educativo.</p>
+        </div>
+        <div>
+            <div class="linha"></div>
+            <p>Instituto Fé em Ação.</p>
+        </div>
+    </div>
+
+    <button onclick="baixarPDF()">📄 Baixar PDF</button>
+    <button onclick="window.print()">🖨️ Imprimir</button>
+
+</div>
+
+<script>
+function gerarCertificado() {
+
+    if (localStorage.getItem("orar") !== "ok") {
+        alert("⚠️ Termine a oração primeiro!");
+        return;
+    }
+
+    const nome = document.getElementById("nomeAluno").value;
+
+    if (!nome) {
+        alert("Digite seu nome");
+        return;
+    }
+
+    document.getElementById("nomeCertificado").textContent = nome;
+    document.getElementById("dataCertificado").textContent = new Date().toLocaleDateString('pt-BR');
+
+    document.getElementById("bloqueado").style.display = "none";
+    document.getElementById("certificado").style.display = "block";
+}
+
+function baixarPDF() {
+
+    const elemento = document.getElementById("certificado");
+
+    html2canvas(elemento, { scale: 2 }).then(canvas => {
+
+        const img = canvas.toDataURL("image/png");
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('landscape', 'mm', 'a4');
+
+        pdf.addImage(img, 'PNG', 0, 0, 297, 210);
+
+        const nome = document.getElementById("nomeCertificado").textContent;
+        pdf.save("certificado_" + nome + ".pdf");
+
+    });
+}
+</script>
+
+</body>
+</html>

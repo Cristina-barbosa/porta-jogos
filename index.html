@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Caça-Palavras Bíblico PRO MAX</title>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: linear-gradient(135deg, #e1f5fe, #fff9c4);
+  margin: 0;
+}
+
+h1 {
+  background: #03a9f4;
+  color: white;
+  padding: 20px;
+  margin: 0;
+}
+
+.mascote img {
+  width: 200px;
+  border-radius: 20px;
+  animation: flutuar 3s infinite;
+}
+
+@keyframes flutuar {
+  50% { transform: translateY(-10px); }
+}
+
+/* GRID */
+.grid {
+  display: grid;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.letra {
+  background: white;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 20px;
+  transition: 0.2s;
+}
+
+/* seleção */
+.sel {
+  opacity: 0.5;
+}
+
+/* palavra encontrada */
+.encontrada {
+  background: #4CAF50 !important;
+  color: white;
+  animation: brilho 0.5s ease;
+}
+
+/* efeito brilho */
+@keyframes brilho {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+/* dica */
+.dica {
+  background: orange !important;
+  color: white;
+}
+
+/* lista */
+.lista span {
+  margin: 5px;
+  padding: 5px 10px;
+  background: white;
+  border-radius: 10px;
+  display: inline-block;
+  cursor: pointer;
+}
+
+.encontrada-palavra {
+  text-decoration: line-through;
+  background: #4CAF50;
+  color: white;
+}
+
+/* cores */
+.cor {
+  width: 30px;
+  height: 30px;
+  display: inline-block;
+  border-radius: 50%;
+  cursor: pointer;
+  margin: 5px;
+  border: 2px solid #333;
+}
+
+/* botões */
+button {
+  margin: 8px;
+  padding: 10px 15px;
+  border-radius: 15px;
+  border: none;
+  background: #4CAF50;
+  color: white;
+  cursor: pointer;
+}
+
+/* respostas */
+#respostas {
+  display:none;
+  background:white;
+  margin:10px;
+  padding:10px;
+  border-radius:10px;
+}
+
+/* final */
+#telaFinal {
+  display:none;
+  margin-top:20px;
+}
+
+#telaFinal img {
+  width:220px;
+  border-radius:20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🔤 Caça-Palavras Bíblico</h1>
+
+<div class="mascote">
+  <img src="../../imagens/jesus.jpg">
+</div>
+
+<div>
+  <button onclick="setNivel('facil')">Fácil</button>
+  <button onclick="setNivel('medio')">Médio</button>
+  <button onclick="setNivel('dificil')">Difícil</button>
+</div>
+
+<!-- 🎨 PALETA -->
+<div>
+  <span class="cor" style="background:red" onclick="setCor('red')"></span>
+  <span class="cor" style="background:blue" onclick="setCor('blue')"></span>
+  <span class="cor" style="background:green" onclick="setCor('green')"></span>
+  <span class="cor" style="background:purple" onclick="setCor('purple')"></span>
+</div>
+
+<button onclick="novoJogo()">🔄 Novo Jogo</button>
+<button onclick="toggleRespostas()">👀 Respostas</button>
+
+<h3>Pontos: <span id="pontos">0</span> | Tempo: <span id="tempo">0</span>s</h3>
+
+<div class="grid" id="grid"></div>
+
+<div class="lista" id="listaPalavras"></div>
+
+<div id="respostas"></div>
+
+<div id="telaFinal">
+  <img src="../../imagens/jesus.jpg">
+  <p>🙌 Jesus diz: Parabéns! Você foi incrível! Continue aprendendo a Palavra de Deus! 💛📖</p>
+</div>
+
+<script>
+
+let palavrasBase=[];
+let posicoes={};
+
+function definirPalavrasPorNivel(n){
+  if(n==="facil") palavrasBase=["DAVI","ANA","NOE","FE","PAZ","LUZ"];
+  if(n==="medio") palavrasBase=["DAVI","ESTER","ANA","NOE","JESUS","AMOR","REI","ARCA"];
+  if(n==="dificil") palavrasBase=["DAVI","ESTER","SAMUEL","DANIEL","MOISES","JESUS","JONAS","PROMESSA","MILAGRE","FE"];
+}
+
+let tamanho=10, grade, palavras;
+let pontos=0, tempo=0, timer;
+let corAtual="red";
+
+let selecionados=[];
+let mousePressionado=false;
+
+const direcoes=[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]];
+
+function setNivel(n){
+  definirPalavrasPorNivel(n);
+  tamanho = n==="facil"?10 : n==="medio"?12 : 14;
+  novoJogo();
+}
+
+function setCor(c){ corAtual=c; }
+
+function direcaoTexto(dx,dy){
+  if(dx===0 && dy===1) return "→";
+  if(dx===1 && dy===0) return "↓";
+  if(dx===1 && dy===1) return "↘";
+  if(dx===-1 && dy===1) return "↗";
+  if(dx===0 && dy===-1) return "←";
+  if(dx===-1 && dy===0) return "↑";
+  if(dx===-1 && dy===-1) return "↖";
+  if(dx===1 && dy===-1) return "↙";
+}
+
+function podeColocar(p,x,y,dx,dy){
+  for(let i=0;i<p.length;i++){
+    let nx=x+i*dx, ny=y+i*dy;
+    if(nx<0||ny<0||nx>=tamanho||ny>=tamanho) return false;
+    if(grade[nx][ny] && grade[nx][ny]!==p[i]) return false;
+  }
+  return true;
+}
+
+function colocarPalavra(p){
+  let tentativas=0;
+  while(tentativas<100){
+    let [dx,dy]=direcoes[Math.floor(Math.random()*direcoes.length)];
+    let x=Math.floor(Math.random()*tamanho);
+    let y=Math.floor(Math.random()*tamanho);
+
+    let palavra=Math.random()>0.5?p:p.split("").reverse().join("");
+
+    if(podeColocar(palavra,x,y,dx,dy)){
+      posicoes[p]={x,y,dx,dy};
+
+      for(let i=0;i<palavra.length;i++){
+        grade[x+i*dx][y+i*dy]=palavra[i];
+      }
+      return;
+    }
+    tentativas++;
+  }
+}
+
+function novoJogo(){
+  grade=Array.from({length:tamanho},()=>Array(tamanho).fill(""));
+  palavras=[...palavrasBase];
+  posicoes={};
+  pontos=0;
+  tempo=0;
+
+  palavras.forEach(p=>colocarPalavra(p));
+
+  const letras="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  for(let i=0;i<tamanho;i++){
+    for(let j=0;j<tamanho;j++){
+      if(!grade[i][j]){
+        grade[i][j]=letras[Math.floor(Math.random()*letras.length)];
+      }
+    }
+  }
+
+  montarGrid();
+  montarLista();
+
+  document.getElementById("pontos").innerText=0;
+  document.getElementById("tempo").innerText=0;
+  document.getElementById("telaFinal").style.display="none";
+
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    tempo++;
+    document.getElementById("tempo").innerText=tempo;
+  },1000);
+}
+
+function montarLista(){
+  let div=document.getElementById("listaPalavras");
+  div.innerHTML="";
+
+  palavrasBase.forEach(p=>{
+    let span=document.createElement("span");
+    span.innerText=p;
+    span.id="palavra-"+p;
+    span.onclick=()=>mostrarDica(p);
+    div.appendChild(span);
+  });
+}
+
+function montarGrid(){
+  let grid=document.getElementById("grid");
+  grid.innerHTML="";
+
+  let tamanhoCelula = tamanho === 10 ? 60 : tamanho === 12 ? 50 : 40;
+  grid.style.gridTemplateColumns=`repeat(${tamanho}, ${tamanhoCelula}px)`;
+
+  grade.forEach((linha,i)=>{
+    linha.forEach((l,j)=>{
+      let d=document.createElement("div");
+      d.className="letra";
+      d.style.width=tamanhoCelula+"px";
+      d.style.height=tamanhoCelula+"px";
+      d.innerText=l;
+
+      d.onmousedown=()=>{
+        mousePressionado=true;
+        limparSelecao();
+        selecionar(d);
+      };
+
+      d.onmouseover=()=>{
+        if(mousePressionado) selecionar(d);
+      };
+
+      d.onmouseup=finalizarSelecao;
+
+      grid.appendChild(d);
+    });
+  });
+
+  document.body.onmouseup=()=>{
+    mousePressionado=false;
+    finalizarSelecao();
+  };
+}
+
+function selecionar(el){
+  if(!el.classList.contains("sel")){
+    el.classList.add("sel");
+    el.style.background=corAtual;
+    selecionados.push(el);
+  }
+}
+
+function finalizarSelecao(){
+
+  let palavra=selecionados.map(e=>e.innerText).join("");
+  let invertida=palavra.split("").reverse().join("");
+
+  let encontrada=palavras.find(p=>p===palavra||p===invertida);
+
+  if(encontrada){
+
+    selecionados.forEach(e=>{
+      e.classList.remove("sel");
+      e.classList.add("encontrada");
+    });
+
+    document.getElementById("palavra-"+encontrada)
+      .classList.add("encontrada-palavra");
+
+    palavras=palavras.filter(p=>p!==encontrada);
+
+    pontos+=10;
+    document.getElementById("pontos").innerText=pontos;
+
+    // SOM
+    new Audio("https://www.soundjay.com/buttons/sounds/button-3.mp3").play();
+
+    // CONFETE
+    soltarConfete();
+
+    if(palavras.length===0){
+      clearInterval(timer);
+      document.getElementById("telaFinal").style.display="block";
+    }
+  }
+
+  limparSelecao();
+}
+
+function limparSelecao(){
+  selecionados.forEach(e=>{
+    e.classList.remove("sel");
+    e.style.background="";
+  });
+  selecionados=[];
+}
+
+function toggleRespostas(){
+  let div=document.getElementById("respostas");
+
+  if(div.style.display==="none"){
+    div.style.display="block";
+    div.innerHTML="";
+
+    for(let p in posicoes){
+      let pos=posicoes[p];
+
+      let item=document.createElement("div");
+      item.innerText=`${p} (${direcaoTexto(pos.dx,pos.dy)})`;
+      item.onclick=()=>mostrarDica(p);
+
+      div.appendChild(item);
+    }
+
+  } else {
+    div.style.display="none";
+  }
+}
+
+function mostrarDica(p){
+  limparDica();
+
+  let pos=posicoes[p];
+
+  for(let i=0;i<p.length;i++){
+    let x=pos.x+i*pos.dx;
+    let y=pos.y+i*pos.dy;
+
+    let index=x*tamanho+y;
+    let letra=document.getElementById("grid").children[index];
+
+    letra.classList.add("dica");
+  }
+}
+
+function limparDica(){
+  document.querySelectorAll(".dica").forEach(e=>e.classList.remove("dica"));
+}
+
+/* 🎉 CONFETE */
+function soltarConfete(){
+  for(let i=0;i<20;i++){
+    let confete=document.createElement("div");
+    confete.style.position="fixed";
+    confete.style.width="10px";
+    confete.style.height="10px";
+    confete.style.background=`hsl(${Math.random()*360},100%,50%)`;
+    confete.style.top="0px";
+    confete.style.left=Math.random()*window.innerWidth+"px";
+    confete.style.opacity=1;
+    confete.style.transition="1s";
+
+    document.body.appendChild(confete);
+
+    setTimeout(()=>{
+      confete.style.top="500px";
+      confete.style.opacity=0;
+    },50);
+
+    setTimeout(()=>confete.remove(),1000);
+  }
+}
+
+setNivel("facil");
+
+</script>
+
+</body>
+</html>
